@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CTO Digest #1: The Archive</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: #030508;
+            --panel: rgba(11, 16, 22, 0.7);
+            --text-main: #d1d5db;
+            --text-muted: #64748b;
+            --cyan: #22d3ee;
+            --cyan-glow: rgba(34, 211, 238, 0.4);
+            --purple: #a855f7;
+            --purple-glow: rgba(168, 85, 247, 0.4);
+            --green: #4ade80;
+            --green-glow: rgba(74, 222, 128, 0.4);
+        }
+
+        body, html {
+            width: 100%; min-height: 100%;
+            background-color: var(--bg);
+            color: var(--text-main);
+            font-family: 'Courier New', Courier, monospace;
+            overflow-x: hidden;
+        }
+
+        /* Animated Grid Background */
+        .grid-bg {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            perspective: 1000px;
+            z-index: -2;
+            overflow: hidden;
+            background: radial-gradient(circle at center, #0a1118 0%, #030508 100%);
+        }
+        .grid-plane {
+            position: absolute;
+            bottom: -50%; left: -50%; width: 200%; height: 200%;
+            background-image: 
+                linear-gradient(rgba(34, 211, 238, 0.1) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(34, 211, 238, 0.1) 1px, transparent 1px);
+            background-size: 50px 50px;
+            transform: rotateX(75deg);
+            transform-origin: top center;
+            animation: gridMove 10s linear infinite;
+        }
+        @keyframes gridMove {
+            0% { transform: rotateX(75deg) translateY(0); }
+            100% { transform: rotateX(75deg) translateY(50px); }
+        }
+
+        /* Scanlines */
+        body::after {
+            content: ''; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(to bottom, rgba(255,255,255,0) 50%, rgba(0,0,0,0.2) 50%);
+            background-size: 100% 4px; z-index: 999; pointer-events: none; opacity: 0.3;
+        }
+
+        .container {
+            width: 100%; max-width: 1200px; margin: 0 auto; padding: 80px 20px;
+            position: relative; z-index: 1;
+        }
+
+        /* Header */
+        .header { text-align: center; margin-bottom: 80px; animation: fadeInDown 1s ease-out forwards; }
+        .header-title {
+            font-size: 3.5rem; color: #fff; font-weight: normal; letter-spacing: 4px;
+            text-transform: uppercase; margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(255,255,255,0.2), 0 0 40px var(--cyan-glow);
+        }
+        .header-sub {
+            color: var(--text-muted); font-size: 1.1rem; letter-spacing: 2px;
+            max-width: 600px; margin: 20px auto 0; line-height: 1.6;
+        }
+
+        /* Cards Grid */
+        .cards-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 30px;
+            perspective: 1000px;
+        }
+        @media (max-width: 900px) {
+            .cards-container { grid-template-columns: 1fr; gap: 40px; max-width: 500px; margin: 0 auto; }
+        }
+
+        /* Interactive 3D Card */
+        .card-wrapper {
+            position: relative;
+            transform-style: preserve-3d;
+            animation: fadeInUp 1s ease-out forwards;
+            opacity: 0;
+        }
+        .card-wrapper:nth-child(1) { animation-delay: 0.2s; }
+        .card-wrapper:nth-child(2) { animation-delay: 0.4s; }
+        .card-wrapper:nth-child(3) { animation-delay: 0.6s; }
+
+        .card {
+            background: var(--panel);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 8px;
+            padding: 40px 30px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            backdrop-filter: blur(10px);
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+            position: relative;
+            overflow: hidden;
+            text-decoration: none;
+            color: inherit;
+        }
+
+        /* Glow effects based on phase */
+        .card.phase-1 { border-top: 3px solid var(--cyan); }
+        .card.phase-1:hover { box-shadow: 0 10px 30px -10px var(--cyan-glow), inset 0 0 20px -10px var(--cyan-glow); border-color: var(--cyan); }
+        .card.phase-1 .phase-num { color: var(--cyan); }
+
+        .card.phase-2 { border-top: 3px solid var(--purple); }
+        .card.phase-2:hover { box-shadow: 0 10px 30px -10px var(--purple-glow), inset 0 0 20px -10px var(--purple-glow); border-color: var(--purple); }
+        .card.phase-2 .phase-num { color: var(--purple); }
+
+        .card.phase-3 { border-top: 3px solid var(--green); }
+        .card.phase-3:hover { box-shadow: 0 10px 30px -10px var(--green-glow), inset 0 0 20px -10px var(--green-glow); border-color: var(--green); }
+        .card.phase-3 .phase-num { color: var(--green); }
+
+        .phase-num { font-size: 0.9rem; font-weight: bold; letter-spacing: 2px; margin-bottom: 15px; display: block; }
+        .card-title { font-size: 1.8rem; color: #fff; margin-bottom: 20px; font-weight: normal; }
+        .card-desc { font-size: 0.95rem; color: var(--text-muted); line-height: 1.7; flex: 1; margin-bottom: 30px; }
+        
+        .card-footer {
+            font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; font-weight: bold;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .card.phase-1 .card-footer { color: var(--cyan); }
+        .card.phase-2 .card-footer { color: var(--purple); }
+        .card.phase-3 .card-footer { color: var(--green); }
+        
+        .card-footer::after {
+            content: '→'; transition: transform 0.3s ease;
+        }
+        .card:hover .card-footer::after { transform: translateX(10px); }
+
+        /* Hover Overlay Effect */
+        .card::before {
+            content: ''; position: absolute; top: 0; left: -100%; width: 50%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent);
+            transform: skewX(-20deg); transition: 0.5s;
+        }
+        .card:hover::before { left: 150%; }
+
+        /* Status Footer */
+        .status-footer {
+            margin-top: 80px; text-align: center; font-size: 0.9rem; color: var(--text-muted);
+            animation: fadeIn 1s ease forwards 1.5s; opacity: 0;
+            display: flex; flex-direction: column; align-items: center; gap: 10px;
+        }
+        .status-dot {
+            width: 10px; height: 10px; background: var(--green); border-radius: 50%;
+            box-shadow: 0 0 10px var(--green); animation: pulseDot 2s infinite;
+        }
+
+        /* Animations */
+        @keyframes fadeInDown { from { opacity: 0; transform: translateY(-30px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeIn { to { opacity: 1; } }
+        @keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+        @media (max-width: 600px) {
+            .header-title { font-size: 2.2rem; }
+            .header-sub { font-size: 0.95rem; }
+            .card { padding: 30px 20px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Grid Background -->
+    <div class="grid-bg">
+        <div class="grid-plane"></div>
+    </div>
+
+    <div class="container">
+        
+        <header class="header">
+            <h1 class="header-title">CTO Digest #1</h1>
+            <p class="header-sub">
+                You have traversed the architecture of modern intelligence. From the biological spark to the probabilistic chaos, culminating in execution velocity. Access the encrypted archives below.
+            </p>
+        </header>
+
+        <main class="cards-container">
+            
+            <!-- Phase 1 -->
+            <div class="card-wrapper">
+                <a href="https://github.com/EIIS-CTO/digest1m1" class="card phase-1" target="_blank">
+                    <span class="phase-num">PHASE 01</span>
+                    <h2 class="card-title">The Construct</h2>
+                    <p class="card-desc">
+                        Biology vs Silicon. Explore the foundational architecture of Neural Networks. Understand how billions of blind mathematical nodes whisper to each other to create emergence.
+                    </p>
+                    <div class="card-footer">Access Record</div>
+                </a>
+            </div>
+
+            <!-- Phase 2 -->
+            <div class="card-wrapper">
+                <a href="https://github.com/EIIS-CTO/digest1m2" class="card phase-2" target="_blank">
+                    <span class="phase-num">PHASE 02</span>
+                    <h2 class="card-title">Calibration</h2>
+                    <p class="card-desc">
+                        Deterministic vs Probabilistic systems. Break the rigid rules of traditional software. Learn to navigate the unpredictable chaos and harness the power of Agentic AI.
+                    </p>
+                    <div class="card-footer">Access Record</div>
+                </a>
+            </div>
+
+            <!-- Phase 3 -->
+            <div class="card-wrapper">
+                <a href="https://github.com/EIIS-CTO/digest1m3" class="card phase-3" target="_blank">
+                    <span class="phase-num">PHASE 03</span>
+                    <h2 class="card-title">Execution</h2>
+                    <p class="card-desc">
+                        The blank page is dead. Experience the velocity of modern deployment. Go from a raw prompt to a live, global application in a matter of seconds. Failing costs nothing.
+                    </p>
+                    <div class="card-footer">Access Record</div>
+                </a>
+            </div>
+
+        </main>
+
+        <footer class="status-footer">
+            <div class="status-dot"></div>
+            <span>SYSTEM ONLINE. WELCOME TO THE PARADIGM SHIFT.</span>
+        </footer>
+
+    </div>
+
+    <script>
+        // 3D Tilt Effect for Cards
+        const cards = document.querySelectorAll('.card');
+
+        cards.forEach(card => {
+            card.addEventListener('mousemove', e => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left; // x position within the element.
+                const y = e.clientY - rect.top;  // y position within the element.
+                
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                
+                const rotateX = ((y - centerY) / centerY) * -10; // Max rotation 10deg
+                const rotateY = ((x - centerX) / centerX) * 10;
+
+                card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;
+            });
+
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = `perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)`;
+            });
+        });
+    </script>
+</body>
+</html>
