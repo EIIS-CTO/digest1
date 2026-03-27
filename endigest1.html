@@ -331,7 +331,7 @@
             btn.innerText = "[ Verifying Clearance... ]";
             msgBox.style.display = 'none';
 
-            const params = newSearchParams({
+            const params = new URLSearchParams({
                 action: "verify",
                 email: email,
                 _t: Date.now()
