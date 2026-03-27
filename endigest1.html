@@ -111,6 +111,20 @@
         .msg-success { color: var(--green); border: 1px solid var(--green); background: rgba(74,222,128,0.1); }
         .msg-error { color: var(--red); border: 1px solid var(--red); background: rgba(239,68,68,0.1); }
         
+        /* Final Screen Wow Animations */
+        .final-screen { text-align: center; padding: 60px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 60vh; }
+        .success-icon-container { position: relative; width: 120px; height: 120px; margin-bottom: 40px; }
+        .success-ring { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 4px solid var(--green); border-radius: 50%; animation: pingRing 2s cubic-bezier(0, 0, 0.2, 1) infinite; }
+        .success-check { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 4rem; color: var(--green); text-shadow: 0 0 20px var(--green-glow); }
+        .final-title { font-size: 3rem; color: #fff; margin-bottom: 15px; text-transform: uppercase; letter-spacing: 3px; text-shadow: 0 0 20px rgba(255,255,255,0.2); animation: textGlow 2s infinite alternate; }
+        .final-msg { font-size: 1.2rem; color: var(--text-muted); margin-bottom: 50px; line-height: 1.6; }
+        .final-cta { font-size: 1.6rem; color: var(--cyan); font-weight: bold; text-transform: uppercase; letter-spacing: 4px; animation: pulse-opacity 2s infinite; text-shadow: 0 0 15px var(--cyan-glow); }
+        
+        @keyframes pingRing {
+            0% { transform: scale(0.8); opacity: 1; }
+            100% { transform: scale(1.8); opacity: 0; }
+        }
+
         /* Unlock Animation */
         @keyframes unlockFlash {
             0% { box-shadow: 0 0 0 var(--green-glow); border-color: var(--text-muted); }
@@ -120,11 +134,14 @@
         .unlocked-box { animation: unlockFlash 1.5s ease forwards; border-left-color: var(--green) !important; }
 
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulse-opacity { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
 
         @media (max-width: 600px) {
             .header-title { font-size: 2.2rem; }
             .log-box, .form-box, .quiz-box { padding: 20px; }
             .rating-btn { padding: 10px 0; font-size: 1rem; }
+            .final-title { font-size: 2rem; }
+            .final-cta { font-size: 1.2rem; }
         }
     </style>
 </head>
@@ -244,7 +261,7 @@
                     </p>
 
                     <div class="form-group">
-                        <label class="form-label">> Session Rating (1-10)</label>
+                        <label class="form-label">> Session Rating (1-7)</label>
                         <div class="rating-group" id="rating-group">
                             <!-- JS generates buttons -->
                         </div>
@@ -273,13 +290,27 @@
             </div>
         </div>
 
+        <!-- STEP 5: Final Thank You Screen (WOW Animation) -->
+        <div id="step-5" class="step">
+            <div class="final-screen">
+                <div class="success-icon-container">
+                    <div class="success-ring"></div>
+                    <div class="success-check">✓</div>
+                </div>
+                <h2 class="final-title">Telemetry Received</h2>
+                <p class="final-msg">Your data has been successfully integrated into the archive.<br>Thank you for participating in the Paradigm Shift.</p>
+                
+                <div class="final-cta">> See you at the next session _</div>
+            </div>
+        </div>
+
     </div>
 
     <script>
         // OFFICIAL APPS SCRIPT URL
         const API_URL = "https://script.google.com/macros/s/AKfycbxQmyS4L2rn1FFT6WiUbr8SitPuhT0vBGEwJAh0XuAcAjhMQVtIrZw_kM_lAvhroEq5/exec"; 
 
-        const totalSteps = 4;
+        const totalSteps = 5;
         let verifiedEmail = "";
 
         // --- AUTHENTICATION LOGIC ---
@@ -300,7 +331,7 @@
             btn.innerText = "[ Verifying Clearance... ]";
             msgBox.style.display = 'none';
 
-            const params = new URLSearchParams({
+            const params = newSearchParams({
                 action: "verify",
                 email: email,
                 _t: Date.now()
@@ -391,7 +422,7 @@
 
         // --- RATING UI SETUP ---
         const ratingGroup = document.getElementById('rating-group');
-        for(let i=1; i<=10; i++) {
+        for(let i=1; i<=7; i++) {
             const btn = document.createElement('div');
             btn.className = 'rating-btn';
             btn.innerText = i;
@@ -410,7 +441,7 @@
             const rating = document.getElementById('rating').value;
             
             if(!rating) {
-                showMessage("ERROR: Please select a rating from 1 to 10.", false);
+                showMessage("ERROR: Please select a rating from 1 to 7.", false);
                 return;
             }
 
@@ -437,10 +468,8 @@
                 const data = await response.json();
                 
                 if(data.status === "ok") {
-                    showMessage("TELEMETRY RECEIVED. Thank you. System shutting down.", true);
-                    document.getElementById('feedback-form').reset();
-                    document.querySelectorAll('.rating-btn').forEach(b => b.classList.remove('selected'));
-                    btn.style.display = 'none';
+                    // Navigate to WOW Screen
+                    goToStep(5);
                 } else {
                     showMessage("ERROR: System failure. " + (data.message || ""), false);
                     btn.disabled = false;
