@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CTO Digest #1: Debriefing</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: #030508;
+            --panel: rgba(11, 16, 22, 0.8);
+            --text-main: #d1d5db;
+            --text-muted: #64748b;
+            --cyan: #22d3ee;
+            --cyan-glow: rgba(34, 211, 238, 0.4);
+            --purple: #a855f7;
+            --green: #4ade80;
+            --green-glow: rgba(74, 222, 128, 0.4);
+            --red: #ef4444;
+            --orange: #f97316;
+        }
+
+        body, html {
+            width: 100%; min-height: 100%; background-color: var(--bg); color: var(--text-main);
+            font-family: 'Courier New', Courier, monospace; overflow-x: hidden; scroll-behavior: smooth;
+        }
+
+        /* Scanlines */
+        body::after {
+            content: ''; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(to bottom, rgba(255,255,255,0) 50%, rgba(0,0,0,0.2) 50%);
+            background-size: 100% 4px; z-index: 999; pointer-events: none; opacity: 0.3;
+        }
+
+        .container {
+            width: 100%; max-width: 900px; margin: 0 auto; padding: 60px 20px; position: relative; z-index: 1;
+            min-height: 100vh; display: flex; flex-direction: column; justify-content: center;
+        }
+
+        /* Step Visibility Logic */
+        .step { display: none; animation: fadeIn 0.8s ease forwards; width: 100%; }
+        .step.active { display: block; }
+
+        /* Header */
+        .header { text-align: center; margin-bottom: 40px; }
+        .header-title { font-size: 3rem; color: #fff; text-transform: uppercase; letter-spacing: 3px; margin-bottom: 10px; text-shadow: 0 0 20px var(--cyan-glow); }
+        .header-sub { color: var(--cyan); font-size: 1.1rem; letter-spacing: 2px; text-transform: uppercase; }
+
+        /* Progress Bar */
+        .progress-container { width: 100%; height: 4px; background: rgba(255,255,255,0.1); margin-bottom: 40px; position: relative; border-radius: 2px; overflow: hidden; }
+        .progress-bar { height: 100%; background: var(--cyan); width: 0%; transition: width 0.5s ease; box-shadow: 0 0 10px var(--cyan-glow); }
+
+        /* Content Boxes */
+        .log-box { background: var(--panel); border: 1px solid rgba(255,255,255,0.1); border-left: 4px solid var(--cyan); padding: 30px; border-radius: 4px; margin-bottom: 30px; position: relative; }
+        .log-box.purple { border-left-color: var(--purple); }
+        .log-box.green { border-left-color: var(--green); }
+        
+        .log-header { font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 2px; margin-bottom: 15px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px; }
+        .log-title { color: #fff; font-size: 1.5rem; margin-bottom: 20px; }
+        .log-text { font-size: 1rem; line-height: 1.8; color: var(--text-main); margin-bottom: 15px; }
+        .log-highlight { color: var(--cyan); font-weight: bold; }
+        .log-warning { color: var(--red); font-weight: bold; }
+
+        /* Lists */
+        ul.hacker-list { list-style: none; margin: 20px 0; padding-left: 10px; }
+        ul.hacker-list li { margin-bottom: 15px; line-height: 1.6; position: relative; padding-left: 20px; }
+        ul.hacker-list li::before { content: '>'; position: absolute; left: 0; color: var(--green); font-weight: bold; }
+
+        /* Buttons */
+        .btn-container { text-align: right; margin-top: 30px; }
+        .btn {
+            background: transparent; border: 1px solid var(--cyan); color: var(--cyan); padding: 15px 30px; font-family: inherit; text-transform: uppercase; cursor: pointer; transition: all 0.3s; font-weight: bold; letter-spacing: 1px; border-radius: 4px; display: inline-block;
+        }
+        .btn:hover { background: rgba(34, 211, 238, 0.1); box-shadow: 0 0 15px var(--cyan-glow); }
+        .btn.center { display: block; margin: 0 auto; text-align: center; }
+
+        /* Quiz Section */
+        .quiz-box { background: var(--panel); border: 1px solid rgba(255,255,255,0.1); padding: 30px; margin-bottom: 30px; border-radius: 4px; }
+        .quiz-q { font-size: 1.1rem; color: #fff; margin-bottom: 20px; line-height: 1.5; }
+        .quiz-options { display: flex; flex-direction: column; gap: 10px; }
+        .quiz-btn {
+            background: #000; border: 1px solid var(--text-muted); color: var(--text-main); padding: 15px; text-align: left; cursor: pointer; font-family: inherit; transition: 0.3s; border-radius: 4px;
+        }
+        .quiz-btn:hover { border-color: var(--purple); background: rgba(168, 85, 247, 0.1); }
+        .quiz-btn.correct { border-color: var(--green); color: var(--green); background: rgba(74, 222, 128, 0.1); }
+        .quiz-btn.wrong { border-color: var(--red); color: var(--red); opacity: 0.5; }
+        .quiz-feedback { display: none; margin-top: 20px; padding: 15px; border-left: 3px solid var(--green); background: rgba(74, 222, 128, 0.05); font-size: 0.95rem; line-height: 1.6; }
+
+        /* Feedback Form */
+        .form-box { background: var(--panel); border: 1px solid var(--green); padding: 40px; border-radius: 4px; box-shadow: 0 0 30px rgba(74,222,128,0.1); }
+        .form-group { margin-bottom: 25px; }
+        .form-label { display: block; margin-bottom: 10px; color: var(--green); font-weight: bold; font-size: 0.9rem; text-transform: uppercase; }
+        .form-control { width: 100%; background: #000; border: 1px solid var(--text-muted); color: #fff; padding: 15px; font-family: inherit; font-size: 1rem; border-radius: 4px; transition: border 0.3s; }
+        .form-control:focus { outline: none; border-color: var(--green); }
+        textarea.form-control { resize: vertical; min-height: 100px; }
+        
+        .rating-group { display: flex; gap: 10px; flex-wrap: wrap; }
+        .rating-btn {
+            flex: 1; background: #000; border: 1px solid var(--text-muted); color: #fff; padding: 15px 0; text-align: center; cursor: pointer; font-family: inherit; font-size: 1.2rem; transition: 0.3s; border-radius: 4px;
+        }
+        .rating-btn.selected { border-color: var(--green); background: var(--green); color: #000; font-weight: bold; box-shadow: 0 0 15px var(--green-glow); }
+
+        .submit-btn { width: 100%; background: transparent; border: 2px solid var(--green); color: var(--green); padding: 20px; font-family: inherit; text-transform: uppercase; font-weight: bold; font-size: 1.1rem; cursor: pointer; transition: 0.3s; letter-spacing: 2px; border-radius: 4px; margin-top: 20px; }
+        .submit-btn:hover { background: var(--green); color: #000; box-shadow: 0 0 20px var(--green-glow); }
+        .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        #form-message { margin-top: 20px; text-align: center; font-weight: bold; display: none; padding: 15px; border-radius: 4px; }
+        .msg-success { color: var(--green); border: 1px solid var(--green); background: rgba(74,222,128,0.1); }
+        .msg-error { color: var(--red); border: 1px solid var(--red); background: rgba(239,68,68,0.1); }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        @media (max-width: 600px) {
+            .header-title { font-size: 2.2rem; }
+            .log-box, .form-box, .quiz-box { padding: 20px; }
+            .rating-btn { padding: 10px 0; font-size: 1rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        
+        <header class="header">
+            <h1 class="header-title">Digest #1: Debrief</h1>
+            <p class="header-sub">Secure Archive Extraction</p>
+        </header>
+
+        <div class="progress-container">
+            <div class="progress-bar" id="progress-bar"></div>
+        </div>
+
+        <!-- STEP 0: Intro -->
+        <div id="step-0" class="step active">
+            <div class="log-box" style="text-align: center; padding: 60px 20px;">
+                <h2 style="color: #fff; margin-bottom: 20px; font-size: 1.8rem;">Authentication Confirmed.</h2>
+                <p class="log-text" style="color: var(--text-muted); margin-bottom: 40px;">
+                    Welcome to the CTO Digest Debrief. This system will guide you through the core concepts discussed during the session, verify your cognitive alignment, and collect your telemetry data.
+                </p>
+                <button class="btn center" onclick="goToStep(1)">[ Initiate Playback ]</button>
+            </div>
+        </div>
+
+        <!-- STEP 1: Philosophy & Mindset -->
+        <div id="step-1" class="step">
+            <div class="log-box">
+                <div class="log-header">Log Record 01 // Mindset & Paradigm</div>
+                <h2 class="log-title">The End of the Tutorial Era</h2>
+                <p class="log-text">
+                    Generative AI completely changes how we interact with machines. Complex software menus are dead; <span class="log-highlight">the interface is now the prompt</span>. 
+                </p>
+                <ul class="hacker-list">
+                    <li><strong>Act Like a Pro:</strong> You don't need a decade of technical skills to produce professional design, video, or code. The limit is no longer the software, but your imagination.</li>
+                    <li><strong class="log-warning">Warning - The Dunning-Kruger Effect:</strong> Generating a great output doesn't automatically make you a Senior. You still need human judgment to evaluate the raw material the AI provides.</li>
+                    <li><strong>The "Rosicata" Phenomenon:</strong> Whenever technology democratizes a skill, purists complain. Don't fight it. Embrace the multiplier effect: shift your mindset from creating <em>2 tools a year</em> to creating <em>2 tools a day</em>.</li>
+                </ul>
+                <div class="btn-container">
+                    <button class="btn" onclick="goToStep(2)">[ Load Next Record -> ]</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- STEP 2: Execution & Tools -->
+        <div id="step-2" class="step">
+            <div class="log-box purple">
+                <div class="log-header">Log Record 02 // Execution & Tooling</div>
+                <h2 class="log-title">From Concept to Reality in Minutes</h2>
+                <p class="log-text">
+                    We moved from theory to practice, demonstrating the sheer execution velocity of modern AI tools like Perplexity, Nano Banana, Veo, and Gemini.
+                </p>
+                <ul class="hacker-list">
+                    <li><strong>Claude Code & OS Control:</strong> Claude can act as an agent directly in your operating system. We demonstrated its "Cowork" mode to automate calendar checks, and how it generated a complete marketing plan (with landing pages and social media assets) in seconds starting from a simple client proposal.</li>
+                    <li><strong>Gemini Canvas:</strong> We proved that the "blank page" fear is obsolete. Using Gemini Canvas, AppScript, and GitHub, we built and deployed a custom backend booking system from scratch in just 15 minutes.</li>
+                    <li><strong>Project "Aceorts":</strong> The future of our workflow. We announced the development of our super-customized internal CRM and tool ecosystem to centralize our operations.</li>
+                </ul>
+                <div class="btn-container">
+                    <button class="btn" style="border-color: var(--purple); color: var(--purple);" onclick="goToStep(3)">[ Proceed to Verification -> ]</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- STEP 3: Quiz -->
+        <div id="step-3" class="step">
+            <div class="log-box green">
+                <div class="log-header">Log Record 03 // Cognitive Verification</div>
+                <h2 class="log-title">Alignment Check</h2>
+                <p class="log-text">Please verify your understanding of the paradigm shift before proceeding to telemetry.</p>
+                
+                <div class="quiz-box" id="quiz-1-container">
+                    <p class="quiz-q">According to the session, what is the new primary limitation when creating digital products with Gen-AI?</p>
+                    <div class="quiz-options">
+                        <button class="quiz-btn" onclick="checkQuiz(this, false, 'q1', 'quiz-2-container')">A. The technical ability to write flawless syntax and use complex menus.</button>
+                        <button class="quiz-btn" onclick="checkQuiz(this, true, 'q1', 'quiz-2-container')">B. Pure imagination, creativity, and the ability to guide the machine.</button>
+                        <button class="quiz-btn" onclick="checkQuiz(this, false, 'q1', 'quiz-2-container')">C. The processing power of standard company laptops.</button>
+                    </div>
+                    <div class="quiz-feedback" id="feedback-q1">
+                        <strong>Correct.</strong> The technical barrier to entry has collapsed. As discussed, the limit has shifted entirely to the creator's imagination and strategic prompting.
+                    </div>
+                </div>
+
+                <div class="quiz-box" id="quiz-2-container" style="display: none; opacity: 0; transition: opacity 0.5s;">
+                    <p class="quiz-q">How should we view the exponential speed of AI generation (e.g., generating code in 15 minutes instead of 3 months)?</p>
+                    <div class="quiz-options">
+                        <button class="quiz-btn" onclick="checkQuiz(this, true, 'q2', 'final-btn')">A. As a multiplier. Failing costs nothing, so rapid iteration beats perfect planning.</button>
+                        <button class="quiz-btn" onclick="checkQuiz(this, false, 'q2', 'final-btn')">B. As a threat that will cause extreme polarization and job loss immediately.</button>
+                        <button class="quiz-btn" onclick="checkQuiz(this, false, 'q2', 'final-btn')">C. As a tool exclusively reserved for reporting and text summarization.</button>
+                    </div>
+                    <div class="quiz-feedback" id="feedback-q2">
+                        <strong>Correct.</strong> Better an egg today than a chicken tomorrow. Speed allows us to iterate and test ideas continuously without the fear of wasting massive amounts of time.
+                    </div>
+                </div>
+
+                <div class="btn-container" id="final-btn" style="display: none; opacity: 0; transition: opacity 0.5s;">
+                    <button class="btn" style="border-color: var(--green); color: var(--green);" onclick="goToStep(4)">[ Open Telemetry Form -> ]</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- STEP 4: Form -->
+        <div id="step-4" class="step">
+            <div class="form-box">
+                <h2 class="log-title" style="color: var(--green); text-transform: uppercase; margin-bottom: 30px; text-align: center;">Upload Telemetry</h2>
+                
+                <form id="feedback-form">
+                    <div class="form-group">
+                        <label class="form-label">> Authorization (EIIS Email)</label>
+                        <input type="email" id="email" class="form-control" placeholder="name.surname@eiis.eu" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">> Session Rating (1-10)</label>
+                        <div class="rating-group" id="rating-group">
+                            <!-- JS generates buttons -->
+                        </div>
+                        <input type="hidden" id="rating" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">> What was the most impactful concept or tool?</label>
+                        <textarea id="favorite" class="form-control" placeholder="Type your answer here..." required></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">> How can we improve the next Digest?</label>
+                        <textarea id="improvement" class="form-control" placeholder="Format, pacing, length, interactive elements..."></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">> What specific topic/tool should we explore next month?</label>
+                        <input type="text" id="nextTopic" class="form-control" placeholder="e.g. Video Gen Deep Dive, Automations...">
+                    </div>
+
+                    <button type="submit" class="submit-btn" id="submit-btn">[ Transmit Data ]</button>
+                    
+                    <div id="form-message"></div>
+                </form>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // REPLACE WITH YOUR ACTUAL GOOGLE APPS SCRIPT URL
+        const API_URL = "https://script.google.com/macros/s/AKfycbxQmyS4L2rn1FFT6WiUbr8SitPuhT0vBGEwJAh0XuAcAjhMQVtIrZw_kM_lAvhroEq5/exec"; 
+
+        const totalSteps = 4;
+
+        function goToStep(stepNumber) {
+            // Hide all steps
+            document.querySelectorAll('.step').forEach(el => el.classList.remove('active'));
+            // Show target step
+            document.getElementById('step-' + stepNumber).classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            
+            // Update progress bar
+            const progress = (stepNumber / totalSteps) * 100;
+            document.getElementById('progress-bar').style.width = progress + '%';
+        }
+
+        // Quiz Logic
+        function checkQuiz(btn, isCorrect, qId, nextContainerId) {
+            const siblings = btn.parentElement.children;
+            for(let b of siblings) {
+                b.disabled = true;
+                b.classList.remove('correct', 'wrong');
+            }
+            if(isCorrect) {
+                btn.classList.add('correct');
+            } else {
+                btn.classList.add('wrong');
+                for(let b of siblings) {
+                    if(b.getAttribute('onclick').includes('true')) b.classList.add('correct');
+                }
+            }
+            document.getElementById(`feedback-${qId}`).style.display = 'block';
+            
+            // Reveal next element
+            setTimeout(() => {
+                const nextEl = document.getElementById(nextContainerId);
+                nextEl.style.display = nextContainerId === 'final-btn' ? 'block' : 'block';
+                // Trigger reflow for transition
+                void nextEl.offsetWidth; 
+                nextEl.style.opacity = '1';
+                nextEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 800);
+        }
+
+        // Rating UI Setup
+        const ratingGroup = document.getElementById('rating-group');
+        for(let i=1; i<=10; i++) {
+            const btn = document.createElement('div');
+            btn.className = 'rating-btn';
+            btn.innerText = i;
+            btn.onclick = function() {
+                document.querySelectorAll('.rating-btn').forEach(b => b.classList.remove('selected'));
+                this.classList.add('selected');
+                document.getElementById('rating').value = i;
+            };
+            ratingGroup.appendChild(btn);
+        }
+
+        // Form Submission
+        document.getElementById('feedback-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const email = document.getElementById('email').value;
+            const rating = document.getElementById('rating').value;
+            
+            if(!rating) {
+                showMessage("ERROR: Please select a rating from 1 to 10.", false);
+                return;
+            }
+
+            const btn = document.getElementById('submit-btn');
+            btn.disabled = true;
+            btn.innerText = "[ Transmitting... ]";
+            
+            const params = new URLSearchParams({
+                action: "feedback",
+                email: email,
+                rating: rating,
+                favorite: document.getElementById('favorite').value,
+                improvement: document.getElementById('improvement').value,
+                nextTopic: document.getElementById('nextTopic').value,
+                _t: Date.now()
+            });
+
+            try {
+                // Using credentials omit to bypass Workspace blocks
+                const response = await fetch(`${API_URL}?${params.toString()}`, {
+                    method: 'GET',
+                    credentials: 'omit'
+                });
+                
+                const data = await response.json();
+                
+                if(data.status === "ok") {
+                    showMessage("TELEMETRY RECEIVED. Thank you. System shutting down.", true);
+                    document.getElementById('feedback-form').reset();
+                    document.querySelectorAll('.rating-btn').forEach(b => b.classList.remove('selected'));
+                    // Hide submit button to prevent double submits visually
+                    btn.style.display = 'none';
+                } else if (data.status === "invalid_email") {
+                    showMessage("ERROR: Unauthorized domain. Use @eiis.eu", false);
+                    btn.disabled = false;
+                    btn.innerText = "[ Transmit Data ]";
+                } else {
+                    showMessage("ERROR: System failure. " + (data.message || ""), false);
+                    btn.disabled = false;
+                    btn.innerText = "[ Transmit Data ]";
+                }
+            } catch (err) {
+                showMessage("NETWORK ERROR: Connection to server failed.", false);
+                btn.disabled = false;
+                btn.innerText = "[ Transmit Data ]";
+            }
+        });
+
+        function showMessage(msg, isSuccess) {
+            const msgBox = document.getElementById('form-message');
+            msgBox.innerText = msg;
+            msgBox.className = isSuccess ? 'msg-success' : 'msg-error';
+            msgBox.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
